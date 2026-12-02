@@ -10,9 +10,10 @@
 .agency
 .vscode
 .env
-.env.testing
-.env.backup
-.env.production
+.env.*
+!.env*.example
+!.env*.sample
+.npmrc
 .phpactor.json
 .phpunit.result.cache
 .phpstorm.meta.php

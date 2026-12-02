@@ -11,7 +11,7 @@ Laravel API Blueprint is a Laravel 13 / PHP 8.5.x JSON API for personal todo ite
 This is not a Sail or Docker project; run everything directly on the host.
 
 ```bash
-composer test        # Full gate: rector (dry-run) → peck → pint --test → phpstan → sloppy → phpunit --coverage --min=100
+composer test        # Full gate: Composer + npm audits → rector (dry-run) → peck → pint --test → phpstan → sloppy → phpunit --coverage --min=100
 composer fix         # Auto-fix: rector process + pint (run before committing)
 composer serve       # Runs server + queue listener + pail logs concurrently
 composer setup       # Fresh install: deps, key, migrate:fresh --seed, ide-helper, npm install, test
@@ -19,7 +19,7 @@ composer setup       # Fresh install: deps, key, migrate:fresh --seed, ide-helpe
 php artisan docs:build   # Static OpenAPI site into build/docs (git-ignored); what CI deploys to Pages
 ```
 
-Individual gate steps are `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Sloppy blocks high and critical findings; medium findings are advisory. Husky runs the full gate before commits and `composer test:sloppy` before pushes. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
+Individual gate steps are `composer test:audit`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. Sloppy blocks high and critical findings; medium findings are advisory. Husky runs the full gate before commits and `composer test:sloppy` before pushes. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
 
 ```bash
 php artisan test --compact tests/Unit/TodoServiceTest.php

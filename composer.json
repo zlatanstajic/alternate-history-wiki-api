@@ -82,6 +82,7 @@
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" --names=server,queue,logs"
         ],
         "test": [
+            "@test:audit",
             "@putenv CACHE_STORE=array",
             "@artisan:clear",
             "@test:rector",
@@ -90,6 +91,10 @@
             "@test:phpstan",
             "@test:sloppy",
             "@test:phpunit"
+        ],
+        "test:audit": [
+            "@composer audit --locked --abandoned=fail --no-interaction",
+            "npm audit --package-lock-only --include=dev --audit-level=low"
         ],
         "test:rector": "./vendor/bin/rector process --dry-run",
         "test:peck": "vendor/bin/peck",
@@ -120,6 +125,14 @@
         }
     },
     "config": {
+        "audit": {
+            "ignore-abandoned": {
+                "symplify/rule-doc-generator-contracts": {
+                    "apply": "audit",
+                    "reason": "Required by driftingly/rector-laravel, including release 2.7.3; no replacement is suggested. Development tooling only. Remove this exception when upstream drops the dependency."
+                }
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,

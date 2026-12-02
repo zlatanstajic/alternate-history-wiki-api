@@ -70,9 +70,27 @@ A token-authenticated Laravel REST API for managing personal todo items. Laravel
 ### Requirements
 
 - PHP 8.5.x only, with the extensions required by [`composer.json`](composer.json), for both the CLI and web server
-- Composer 2
+- PDO SQLite for the default database and isolated integration tests, plus PCOV or Xdebug with coverage enabled for the mandatory coverage check
+- Composer 2.9.5 (the version verified with this project's audit exception configuration)
 - Node.js 20 or newer with npm, for the Husky Git hooks and Postman generation
+- Aspell with an English dictionary for Peck's spelling check
 - Python 3 with [Pillow](https://pypi.org/project/pillow/), only to regenerate the [Open Graph image](#open-graph-image)
+
+Before setup, verify the development tools:
+
+```bash
+php --version
+composer --version
+composer check-platform-reqs --lock
+php --ri pdo_sqlite
+php --ri pcov
+aspell --version
+aspell dump dicts
+node --version
+npm --version
+```
+
+If using Xdebug instead of PCOV, check it with `php --ri xdebug` and enable its coverage mode when running the suite (`XDEBUG_MODE=coverage composer test`). The Aspell dictionary list must include `en`. Both dependency audits need access to their package registries. `composer setup` finishes by running the complete quality suite, so these development prerequisites are required during setup too.
 
 ### Local Setup
 
@@ -237,11 +255,13 @@ Scramble exposes these routes in the `local` environment only. To reach them els
 php artisan docs:build
 ```
 
-This writes a self-contained site into the git-ignored `build/docs` directory:
+This writes a static site into the git-ignored `build/docs` directory:
 
 - `index.html` — the same Stoplight Elements viewer Scramble serves, with the specification inlined, so it works from any host and any sub-path
 - `api.json` — the OpenAPI document
 - `favicon.svg` — the documentation favicon
+
+The specification is embedded in the viewer, but its Stoplight Elements JavaScript and CSS load from `unpkg.com`. The viewer requires network access to that CDN; the build is not an offline bundle.
 
 Pass `--path=` to build somewhere else.
 
@@ -273,7 +293,7 @@ Run the complete quality suite:
 composer run test
 ```
 
-This checks Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Sloppy blocks on high or critical findings; medium findings remain advisory. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
+This first runs Composer and npm dependency audits, then checks Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Sloppy blocks on high or critical findings; medium findings remain advisory. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
 
 ```bash
 composer run fix
@@ -281,7 +301,7 @@ composer run fix
 
 The test command uses array cache, and feature tests generate a temporary application key. Ownership and token integration tests configure an in-memory SQLite database and run migrations automatically; they never use your configured application database. The suite requires the PDO SQLite extension but no local database or application key.
 
-GitHub Actions runs the same `composer test` gate for pull requests into `master` and pushes to `master` or `issues/**`. CI uses PHP 8.5 with coverage and spelling tools, installs locked dependencies with Composer scripts disabled, and supplies a temporary application key and array cache. Ownership tests create their own in-memory SQLite schema. Rector excludes Laravel's generated `bootstrap/cache` files; application source remains checked.
+GitHub Actions runs the same `composer test` gate for pull requests into `master` and pushes to `master` or `issues/**`. CI uses PHP 8.5 with coverage and spelling tools plus Node.js 22 for npm auditing, installs locked dependencies with Composer scripts disabled, and supplies a temporary application key and array cache. Ownership tests create their own in-memory SQLite schema. Rector excludes Laravel's generated `bootstrap/cache` files; application source remains checked.
 
 During development, run the smallest relevant test first:
 
@@ -292,11 +312,11 @@ php artisan test --compact tests/Unit/TodoServiceTest.php
 php artisan test --compact --filter=test_name
 ```
 
-Individual gate steps are available as `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`.
+Individual gate steps are available as `composer test:audit`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`.
 
 ### Git Hooks
 
-The Husky hook at [`.husky/pre-commit`](.husky/pre-commit) runs `composer run test`, including Sloppy, before each commit. [`.husky/pre-push`](.husky/pre-push) runs `composer run test:sloppy` before each push. The hooks are installed by npm's `prepare` script when dependencies are installed. To install or refresh them explicitly, run:
+The Husky hook at [`.husky/pre-commit`](.husky/pre-commit) runs `composer run test`, including both dependency audits and Sloppy, before each commit. [`.husky/pre-push`](.husky/pre-push) runs `composer run test:sloppy` before each push. The hooks are installed by npm's `prepare` script when dependencies are installed. To install or refresh them explicitly, run:
 
 ```bash
 npm run prepare
